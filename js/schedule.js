@@ -28,7 +28,11 @@ const Schedule = (() => {
           const pos = weekdayPosition(key);
           return nth === -1 ? pos.isLast : pos.n === nth;
         }
-        return d.getDate() === first.getDate();
+        // Dia escolhido (1 a 31): nos meses que não têm esse dia, cai no último dia do mês.
+        // Compromissos antigos, sem o campo, seguem o dia da data de início e pulam esses meses.
+        if (!Number.isInteger(repeat.day)) return d.getDate() === first.getDate();
+        const daysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+        return d.getDate() === Math.min(repeat.day, daysInMonth);
       }
       default:
         return key === ev.date;

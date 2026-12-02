@@ -13,8 +13,9 @@ Funciona direto no navegador, sem instalar nada e sem login.
     do projeto. Nas Configurações dá para começar a semana na segunda e esconder sábado e domingo.
   - No **Mês**, pare o mouse sobre um dia e ele se **aproxima**, mostrando todos os compromissos e
     tarefas daquele dia; clique num item para abri-lo ou no número do dia para ir até ele.
-  - Visual no **design system Tóliman** (Grupo Dínamo): cores navy e rosa, fontes Barlow Condensed,
-    IBM Plex Sans e IBM Plex Mono, e a logo no topo (arquivos em `img/`).
+  - Visual no **Padrão de Sistemas Tóliman** (Grupo Dínamo): cabeçalho com a logo e a faixa em degradê,
+    abas, faixa de título azul-marinho com o período e os botões, cartões arredondados e a situação
+    "Salvo às…" no topo (arquivos da marca em `img/`).
   - **Painel direito** (botão ao lado da engrenagem recolhe): acontecendo agora, não concluídos,
     tarefas, atrasadas e próximos compromissos.
   - Clique num compromisso para abrir o **cartão rápido** (concluir, anotações, editar, excluir);
@@ -22,7 +23,7 @@ Funciona direto no navegador, sem instalar nada e sem login.
     (digite o título e Enter; "Mais opções" abre a janela completa).
 - **Compromissos**: título, data, horário, local ou link da reunião, projeto, observações,
   lembrete (padrão: 15 minutos antes) e repetição (diária, semanal nos dias escolhidos ou mensal —
-  no mesmo dia do mês, ex.: dia 2, ou num dia da semana à escolha: 1ª, 2ª, 3ª, 4ª ou última
+  num dia do mês, de 1 a 31 (nos meses sem esse dia, fica no último dia do mês), ou num dia da semana à escolha: 1ª, 2ª, 3ª, 4ª ou última
   segunda-feira, terça-feira… do mês; a janela mostra as próximas datas para conferir).
   Marque um compromisso como **concluído** pelo círculo no canto do bloco (ou no painel de próximos),
   ou pela opção "Concluído" ao abri-lo. Em compromissos que se repetem, vale só para aquele dia.

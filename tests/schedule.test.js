@@ -143,3 +143,15 @@ test('mensal: última segunda-feira escolhida', () => {
   const dates = S.occurrencesBetween([e], '2026-11-01', '2027-01-31').map((o) => o.date);
   assert.deepEqual(dates, ['2026-11-30', '2026-12-28', '2027-01-25']);
 });
+
+test('repetição mensal num dia escolhido de 1 a 31', () => {
+  const e = ev({ date: '2026-11-02', repeat: { type: 'monthly', monthlyBy: 'day', day: 15 } });
+  const dates = S.occurrencesBetween([e], '2026-11-01', '2027-01-31').map((o) => o.date);
+  assert.deepEqual(dates, ['2026-11-15', '2026-12-15', '2027-01-15']);
+});
+
+test('dia 31 cai no último dia dos meses mais curtos', () => {
+  const e = ev({ date: '2027-01-05', repeat: { type: 'monthly', monthlyBy: 'day', day: 31 } });
+  const dates = S.occurrencesBetween([e], '2027-01-01', '2027-04-30').map((o) => o.date);
+  assert.deepEqual(dates, ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30']);
+});
