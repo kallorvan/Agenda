@@ -185,9 +185,12 @@
     flushNoteSave();
     closePopover();
     closeDayZoom(true);
-    $$('.segmented [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
+    $$('.view-tabs [data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === state.view));
     $('#periodLabel').textContent = periodLabel();
+    $('#periodEyebrow').textContent = periodEyebrow();
+    $$('.view-tabs [data-view]').forEach((b) => b.setAttribute('aria-current', b.dataset.view === state.view ? 'page' : 'false'));
     ['#prevBtn', '#nextBtn', '#todayBtn'].forEach((sel) => ($(sel).hidden = state.view === 'notes'));
+    $('#ctaNewEvent').innerHTML = state.view === 'notes' ? '＋ Nova anotação' : '＋ Novo compromisso';
 
     const app = $('#app');
     app.classList.toggle('notes-mode', state.view === 'notes');
@@ -211,6 +214,15 @@
 
     autoScroll();
     updateTitle();
+  }
+
+  // Linha pequena acima do título: o que está sendo mostrado.
+  function periodEyebrow() {
+    const today = U.todayKey();
+    if (state.view === 'notes') return 'Anotações · reuniões e ideias';
+    if (state.view === 'day') return state.date === today ? 'Dia em uso · hoje' : `Dia em uso · ${U.relativeDay(state.date, today)}`;
+    if (state.view === 'week') return weekDays(state.date).includes(today) ? 'Semana em uso · semana atual' : 'Semana em uso';
+    return state.date.slice(0, 7) === today.slice(0, 7) ? 'Mês em uso · mês atual' : 'Mês em uso';
   }
 
   function periodLabel() {
@@ -1697,6 +1709,9 @@
     form.monthlyBy.value = rule ? 'weekday' : 'day';
     form.dataset.nth = rule ? rule.nth : '';
     form.dataset.weekday = rule ? rule.weekday : '';
+    form.dataset.day = values.repeat?.type === 'monthly' && Number.isInteger(values.repeat.day) ? values.repeat.day : '';
+    form.monthlyDay.innerHTML = '';
+    form.dataset.lastDate = '';
     form.monthlyNth.innerHTML = ''; // limpa a escolha de um compromisso aberto antes
     form.monthlyWeekday.innerHTML = '';
     form.notes.value = values.notes || '';
@@ -1741,7 +1756,10 @@
   // Texto da regra mensal de um compromisso: "no dia 2" ou "toda 1ª segunda-feira do mês".
   function monthlyLabel(ev) {
     const r = ev.repeat || {};
-    if (!r.monthlyBy || r.monthlyBy === 'day') return `no dia ${U.fromKey(ev.date).getDate()}`;
+    if (!r.monthlyBy || r.monthlyBy === 'day') {
+      const day = Number.isInteger(r.day) ? r.day : U.fromKey(ev.date).getDate();
+      return `no dia ${day}${day > 28 ? ' (ou no último dia, nos meses mais curtos)' : ''}`;
+    }
     const { weekday, nth } = Schedule.monthlyRule(ev);
     return `${isMasc(weekday) ? 'todo' : 'toda'} ${nthLabel(nth, weekday)} ${WEEKDAY_FULL[weekday]} do mês`;
   }
@@ -1751,9 +1769,19 @@
     const date = form.date.value;
     if (!date) return;
     const pos = Schedule.weekdayPosition(date);
-    form.monthlyBy.options[0].textContent = `No dia ${U.fromKey(date).getDate()} de cada mês`;
     const byWeekday = form.monthlyBy.value === 'weekday';
     $('#monthlyWeekdayRow').hidden = !byWeekday;
+    $('#monthlyDayRow').hidden = byWeekday;
+
+    // Dia do mês: 1 a 31, começando pelo dia da data de início.
+    // Se a data de início mudar e o dia ainda acompanhava a data antiga, acompanha a nova.
+    const last = form.dataset.lastDate;
+    if (last && last !== date && Number(form.monthlyDay.value) === U.fromKey(last).getDate()) { form.monthlyDay.value = ''; form.dataset.day = ''; }
+    form.dataset.lastDate = date;
+    const day = form.monthlyDay.value !== '' ? Number(form.monthlyDay.value)
+      : form.dataset.day !== '' ? Number(form.dataset.day) : U.fromKey(date).getDate();
+    form.monthlyDay.innerHTML = Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">Dia ${i + 1}</option>`).join('');
+    form.monthlyDay.value = String(day);
 
     const weekday = form.monthlyWeekday.value !== '' ? Number(form.monthlyWeekday.value)
       : form.dataset.weekday !== '' ? Number(form.dataset.weekday) : pos.weekday;
@@ -1768,12 +1796,16 @@
 
     // Prévia das próximas datas, para conferir a regra antes de salvar.
     const preview = { id: '_', date, repeat: monthlyRepeat(form) };
-    const next = Schedule.occurrencesBetween([preview], date, U.addDays(date, 400)).slice(0, 3).map((o) => U.dayMonth(o.date));
-    $('#monthlyPreview').textContent = next.length ? `Próximas datas: ${next.join(', ')}…` : '';
+    const next = Schedule.occurrencesBetween([preview], date, U.addDays(date, 400)).slice(0, 4).map((o) => U.dayMonth(o.date));
+    const short = !byWeekday && day > 28 ? ' Nos meses sem esse dia, fica no último dia do mês.' : '';
+    $('#monthlyPreview').textContent = next.length ? `Próximas datas: ${next.join(', ')}…${short}` : '';
   }
 
   function monthlyRepeat(form) {
-    if (form.monthlyBy.value !== 'weekday') return { type: 'monthly', monthlyBy: 'day' };
+    if (form.monthlyBy.value !== 'weekday') {
+      const day = Number(form.monthlyDay.value) || U.fromKey(form.date.value).getDate();
+      return { type: 'monthly', monthlyBy: 'day', day };
+    }
     return {
       type: 'monthly',
       monthlyBy: 'weekday',
@@ -2399,7 +2431,7 @@
     state.layout = { ...state.layout, ...safeStorage(() => JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}'), {}) };
     // Imagens de anotações já excluídas não ocupam espaço.
     if (!Store.loadFailed) ImageStore.cleanup(allImageIds()).catch(() => {});
-    $$('.segmented [data-view]').forEach((b) => b.addEventListener('click', () => goto(b.dataset.view)));
+    $$('.view-tabs [data-view]').forEach((b) => b.addEventListener('click', () => goto(b.dataset.view)));
     $('#prevBtn').addEventListener('click', () => navigate(-1));
     $('#nextBtn').addEventListener('click', () => navigate(1));
     $('#todayBtn').addEventListener('click', () => goto(state.view, U.todayKey()));
@@ -2415,6 +2447,7 @@
       render();
     });
     $('#createBtn').addEventListener('click', () => toggleCreateMenu());
+    $('#ctaNewEvent').addEventListener('click', () => (state.view === 'notes' ? newNote() : openEventDialog(null, state.date)));
     $('#createMenu').addEventListener('click', (e) => {
       const kind = e.target.closest('[data-create]')?.dataset.create;
       if (!kind) return;
@@ -2486,7 +2519,7 @@
     eventForm.addEventListener('submit', submitEvent);
     eventForm.repeat.addEventListener('change', updateEventFormState);
     eventForm.date.addEventListener('change', updateEventFormState);
-    for (const name of ['monthlyBy', 'monthlyNth', 'monthlyWeekday']) {
+    for (const name of ['monthlyBy', 'monthlyNth', 'monthlyWeekday', 'monthlyDay']) {
       eventForm[name].addEventListener('change', updateEventFormState);
     }
     eventForm.location.addEventListener('input', updateEventFormState);
@@ -2541,6 +2574,9 @@
       notify(`teste|${U.todayKey()}`, 'Teste de lembrete', 'É assim que os lembretes vão aparecer.', () => {}));
 
     Store.onSave((ok) => {
+      const status = $('#saveStatus');
+      status.classList.toggle('alerta', !ok);
+      status.querySelector('span').textContent = ok ? `Salvo às ${U.nowTime()}` : 'Não foi possível salvar';
       if (!ok) toast('Não foi possível salvar. O armazenamento do navegador pode estar cheio ou bloqueado.', { kind: 'error', sticky: true });
     });
 
